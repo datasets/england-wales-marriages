@@ -1,0 +1,593 @@
+{
+  "name": "england-wales-marriages",
+  "title": "Marriages in England and Wales by Year",
+  "description": "The typical bride is now 33. In 1966 she was under 22, younger than in Queen Victoria's day. Marriages in England and Wales, marriage rates, church weddings and age at marriage since the 1840s.",
+  "keywords": [
+    "marriages in england and wales",
+    "average age of marriage uk",
+    "marriage rate uk",
+    "number of marriages per year uk",
+    "same-sex marriages uk",
+    "church weddings statistics",
+    "marriage statistics uk"
+  ],
+  "licenses": [
+    {
+      "name": "OGL-UK-3.0",
+      "title": "Open Government Licence v3.0",
+      "path": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Office for National Statistics: Marriages in England and Wales",
+      "path": "https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/marriagecohabitationandcivilpartnerships/datasets/marriagesinenglandandwales2013"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "annual",
+    "maxLagDays": 550,
+    "workflow": ".github/workflows/update.yml",
+    "gate": {
+      "resources": {
+        "marriages": {
+          "key": "year",
+          "dateField": "year",
+          "maxKeyLoss": 0
+        },
+        "age-at-marriage": {
+          "key": [
+            "year",
+            "sex"
+          ],
+          "dateField": "year",
+          "maxKeyLoss": 0
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "marriages",
+      "path": "data/marriages.csv",
+      "title": "Marriages, marriage rates and type of ceremony by year",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "year"
+        ],
+        "fields": [
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year of the marriage."
+          },
+          {
+            "name": "marriages",
+            "type": "integer",
+            "description": "All marriages. Blank for years the source leaves out, mostly between 1915 and 1961."
+          },
+          {
+            "name": "opposite_sex",
+            "type": "integer",
+            "description": "Marriages of a man and a woman."
+          },
+          {
+            "name": "same_sex",
+            "type": "integer",
+            "description": "Marriages of same-sex couples, possible since 29 March 2014."
+          },
+          {
+            "name": "civil_ceremonies",
+            "type": "integer",
+            "description": "Civil weddings, opposite-sex couples."
+          },
+          {
+            "name": "religious_ceremonies",
+            "type": "integer",
+            "description": "Religious weddings, opposite-sex couples."
+          },
+          {
+            "name": "church_of_england_and_wales",
+            "type": "integer",
+            "description": "Weddings in the Church of England and Church in Wales, opposite-sex couples."
+          },
+          {
+            "name": "religious_percent",
+            "type": "number",
+            "description": "Religious weddings as a share of opposite-sex weddings, percent."
+          },
+          {
+            "name": "people_marrying_per_1000",
+            "type": "number",
+            "description": "People marrying per 1,000 people of all ages, opposite-sex couples."
+          },
+          {
+            "name": "men_marrying_per_1000_unmarried",
+            "type": "number",
+            "description": "Men marrying per 1,000 unmarried men aged 16 and over, opposite-sex couples."
+          },
+          {
+            "name": "women_marrying_per_1000_unmarried",
+            "type": "number",
+            "description": "Women marrying per 1,000 unmarried women aged 16 and over, opposite-sex couples."
+          }
+        ]
+      }
+    },
+    {
+      "name": "age-at-marriage",
+      "path": "data/age-at-marriage.csv",
+      "title": "Age at marriage, men and women",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "year",
+          "sex"
+        ],
+        "fields": [
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year of the marriage."
+          },
+          {
+            "name": "sex",
+            "type": "string",
+            "description": "Men or Women, opposite-sex couples."
+          },
+          {
+            "name": "median_age",
+            "type": "number",
+            "description": "Age of the person in the middle, half younger and half older. All marriages, including second ones."
+          },
+          {
+            "name": "median_age_first_marriage",
+            "type": "number",
+            "description": "The same, for people who had never been married."
+          },
+          {
+            "name": "mean_age",
+            "type": "number",
+            "description": "Average age, all marriages."
+          },
+          {
+            "name": "mean_age_first_marriage",
+            "type": "number",
+            "description": "Average age, people who had never been married."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "age",
+      "title": "Brides in the 1960s were younger than Victorian brides. Now they are 33",
+      "description": "Typical (median) age at marriage in England and Wales, 1846 to 2023, opposite-sex couples. Women were 24 in 1846 and under 22 in 1966, the lowest in the series. In 2023 they were 33 and men 35. Second marriages are included.",
+      "resources": [
+        "age-at-marriage"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 330,
+        "transform": [
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "filter": "true && isValid(datum.median_age) && datum.median_age !== ''"
+          },
+          {
+            "calculate": "toNumber(datum.median_age)",
+            "as": "v"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "last"
+              }
+            ]
+          }
+        ],
+        "layer": [
+          {
+            "transform": [
+              {
+                "filter": "datum.sex == 'Men'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.2,
+              "color": "#8b929d"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 1846,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Age at marriage",
+                  "tickCount": 4,
+                  "format": "d"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    40
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "sex",
+                  "type": "nominal",
+                  "title": "Sex"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Typical age",
+                  "format": ".1f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.sex == 'Women'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.8,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 1846,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Age at marriage",
+                  "tickCount": 4,
+                  "format": "d"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    40
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "sex",
+                  "type": "nominal",
+                  "title": "Sex"
+                },
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "Typical age",
+                  "format": ".1f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.sex == 'Men' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "'Men'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 5,
+              "dy": -6,
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#6b7280"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 1846,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Age at marriage",
+                  "tickCount": 4,
+                  "format": "d"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    40
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.sex == 'Women' && datum.yr == datum.last"
+              },
+              {
+                "calculate": "'Women'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 5,
+              "dy": 8,
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 1846,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "Age at marriage",
+                  "tickCount": 4,
+                  "format": "d"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    40
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "rate",
+      "title": "The biggest rush to marry came in 1940, early in the war",
+      "description": "People marrying each year per 1,000 people in England and Wales, 1862 to 2023, opposite-sex couples. The rate reached 24 in 1940. It has mostly fallen since 1972, and stood at 7 in 2023. The dip in 2020 is the pandemic.",
+      "resources": [
+        "marriages"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 330,
+        "transform": [
+          {
+            "calculate": "'all'",
+            "as": "g"
+          },
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "filter": "true && isValid(datum.people_marrying_per_1000) && datum.people_marrying_per_1000 !== ''"
+          },
+          {
+            "calculate": "toNumber(datum.people_marrying_per_1000)",
+            "as": "v"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "yr",
+                "as": "last"
+              }
+            ]
+          }
+        ],
+        "layer": [
+          {
+            "transform": [
+              {
+                "filter": "datum.g == 'all'"
+              }
+            ],
+            "mark": {
+              "type": "line",
+              "strokeWidth": 2.4,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 1862,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "People marrying per 1,000",
+                  "tickCount": 5,
+                  "format": "d"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    25
+                  ]
+                }
+              },
+              "tooltip": [
+                {
+                  "field": "yr",
+                  "type": "quantitative",
+                  "title": "Year",
+                  "format": "d"
+                },
+                {
+                  "field": "v",
+                  "type": "quantitative",
+                  "title": "People marrying per 1,000",
+                  "format": ".1f"
+                }
+              ]
+            }
+          },
+          {
+            "transform": [
+              {
+                "filter": "datum.yr == 1940"
+              },
+              {
+                "calculate": "'1940'",
+                "as": "lab"
+              }
+            ],
+            "mark": {
+              "type": "text",
+              "align": "left",
+              "dx": 7,
+              "dy": 0,
+              "fontSize": 13,
+              "fontWeight": 600,
+              "color": "#111827"
+            },
+            "encoding": {
+              "x": {
+                "field": "yr",
+                "type": "quantitative",
+                "axis": {
+                  "title": "",
+                  "format": "d",
+                  "tickCount": 5,
+                  "grid": false
+                },
+                "scale": {
+                  "domainMin": 1862,
+                  "nice": false
+                }
+              },
+              "y": {
+                "field": "v",
+                "type": "quantitative",
+                "axis": {
+                  "title": "People marrying per 1,000",
+                  "tickCount": 5,
+                  "format": "d"
+                },
+                "scale": {
+                  "domain": [
+                    0,
+                    25
+                  ]
+                }
+              },
+              "text": {
+                "field": "lab",
+                "type": "nominal"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
